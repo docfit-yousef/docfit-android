@@ -1,0 +1,54 @@
+name: Build Doc Fit APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Bubblewrap
+        run: npm i -g @bubblewrap/cli
+
+      - name: Restore signing key
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android.keystore
+          else
+            keytool -genkeypair -v -keystore android.keystore -alias docfit \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass docfit123 -keypass docfit123 \
+              -dname "CN=Doc Fit, O=Doc Fit, L=Cairo, C=EG"
+          fi
+
+      - name: Init TWA project
+        run: bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation || bubblewrap init --manifest twa-manifest.json --directory ./app
+
+      - name: Build APK + AAB
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: docfit123
+          BUBBLEWRAP_KEY_PASSWORD: docfit123
+        run: |
+          cd app
+          bubblewrap build --skipPwaValidation
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: docfit-apk
+          path: |
+            app/app-release-signed.apk
+            app/app-release-bundle.aab
+          if-no-files-found: warn

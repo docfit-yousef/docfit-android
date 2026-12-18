@@ -39,7 +39,7 @@ jobs:
           fi
 
       - name: Init TWA project
-        run: bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation
+        run: printf 'n\nn\nn\nn\nn\nn\n' | bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation
 
       - name: Build APK and AAB
         env:
@@ -47,7 +47,7 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: docfit123
         run: |
           cd app
-          bubblewrap build --skipPwaValidation
+          printf 'n\nn\nn\nn\n' | bubblewrap build --skipPwaValidation
 
       - name: Show outputs
         run: ls -la app | head -30

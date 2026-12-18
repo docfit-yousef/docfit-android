@@ -47,7 +47,7 @@ jobs:
           cat "$HOME/.bubblewrap/config.json"
 
       - name: Init TWA project
-        run: bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation
+        run: yes '' | bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation
 
       - name: Build APK and AAB
         env:
@@ -55,7 +55,7 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: docfit123
         run: |
           cd app
-          bubblewrap build --skipPwaValidation
+          yes '' | bubblewrap build --skipPwaValidation
 
       - name: Show outputs
         run: ls -la app | head -30

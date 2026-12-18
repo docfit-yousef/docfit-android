@@ -25,7 +25,7 @@ jobs:
           echo sdk-ok
 
       - name: Build APK
-        run: gradle -p app assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace -p .
 
       - name: Sign APK
         run: |

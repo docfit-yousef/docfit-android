@@ -1,4 +1,4 @@
-name: Build Doc Fit APK
+name: Build Doc Fit APK (WebView)
 
 on:
   workflow_dispatch:
@@ -24,47 +24,20 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           echo sdk-ok
 
-      - name: Install Bubblewrap
-        run: npm i -g @bubblewrap/cli
+      - name: Build APK
+        run: gradle -p app assembleRelease --no-daemon --stacktrace
 
-      - name: Restore signing key
+      - name: Sign APK
         run: |
-          if [ -f android.keystore ]; then
-            echo "using committed keystore"
-          else
-            keytool -genkeypair -v -keystore android.keystore -alias docfit \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass docfit123 -keypass docfit123 \
-              -dname "CN=Doc Fit, O=Doc Fit, L=Cairo, C=EG"
-          fi
-
-      - name: Configure Bubblewrap paths
-        run: |
-          mkdir -p "$HOME/.bubblewrap"
-          cat > "$HOME/.bubblewrap/config.json" <<EOF
-          {"jdkPath":"$JAVA_HOME","androidSdkPath":"$ANDROID_HOME"}
-          EOF
-          cat "$HOME/.bubblewrap/config.json"
-
-      - name: Init TWA project
-        run: yes '' | script -qec "bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation" /dev/null
-
-      - name: Build APK and AAB
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: docfit123
-          BUBBLEWRAP_KEY_PASSWORD: docfit123
-        run: |
-          cd app
-          yes '' | script -qec "bubblewrap build --skipPwaValidation" /dev/null
-
-      - name: Show outputs
-        run: ls -la app | head -30
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks android.keystore --ks-pass pass:docfit123 --key-pass pass:docfit123 \
+            --ks-key-alias docfit --out docfit.apk aligned.apk
+          ls -la docfit.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: docfit-apk
-          path: |
-            app/app-release-signed.apk
-            app/app-release-bundle.aab
-          if-no-files-found: warn
+          path: docfit.apk
+          if-no-files-found: error

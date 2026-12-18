@@ -38,9 +38,16 @@ jobs:
               -dname "CN=Doc Fit, O=Doc Fit, L=Cairo, C=EG"
           fi
 
-      - name: Init TWA project
+      - name: Configure Bubblewrap paths
         run: |
-          printf 'n\n%s\nn\n%s\n' "$JAVA_HOME" "$ANDROID_HOME" | bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation
+          mkdir -p "$HOME/.bubblewrap"
+          cat > "$HOME/.bubblewrap/config.json" <<EOF
+          {"jdkPath":"$JAVA_HOME","androidSdkPath":"$ANDROID_HOME"}
+          EOF
+          cat "$HOME/.bubblewrap/config.json"
+
+      - name: Init TWA project
+        run: bubblewrap init --manifest twa-manifest.json --directory ./app --skipPwaValidation
 
       - name: Build APK and AAB
         env:
@@ -48,7 +55,7 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: docfit123
         run: |
           cd app
-          printf 'n\n%s\nn\n%s\n' "$JAVA_HOME" "$ANDROID_HOME" | bubblewrap build --skipPwaValidation
+          bubblewrap build --skipPwaValidation
 
       - name: Show outputs
         run: ls -la app | head -30
